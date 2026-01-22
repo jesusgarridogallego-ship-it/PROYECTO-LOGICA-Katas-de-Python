@@ -1,7 +1,17 @@
+from functools import reduce
+
 # 1. Escribe una función que reciba una cadena de texto como parámetro y devuelva un diccionario con las frecuencias de cada letra en la cadena. Los espacios no deben ser considerados.
 def frecuencia_letras(texto):
     texto = texto.replace(" ", "").lower()
-    return {letra: texto.count(letra) for letra in set(texto)}
+    frecuencias = {}
+
+    for letra in texto:
+        if letra in frecuencias:
+            frecuencias[letra] += 1
+        else:
+            frecuencias[letra] = 1
+
+    return frecuencias
 
 # 2. Dada una lista de números, obtén una nueva lista con el doble de cada valor. Usa la función map()
 def doble_lista(lista):
@@ -26,8 +36,12 @@ def evaluar_media(notas, nota_aprobado=5):
 
 # 6. Escribe una función que calcule el factorial de un número de manera recursiva.
 def factorial(n):
+    if not isinstance(n, int) or n < 0:
+        raise ValueError("El número debe ser un entero mayor o igual que 0")
+
     if n == 0:
         return 1
+
     return n * factorial(n - 1)
 
 # 7. Genera una función que convierta una lista de tuplas a una lista de strings. Usa la función map()
@@ -40,11 +54,14 @@ def division():
     try:
         a = float(input("Introduce el primer número: "))
         b = float(input("Introduce el segundo número: "))
-        print("Resultado:", a / b)
+        resultado = a / b
     except ValueError:
         print("Error: debes introducir valores numéricos.")
     except ZeroDivisionError:
         print("Error: no se puede dividir entre cero.")
+    else:
+        print("Resultado:", resultado)
+        print("La división se realizó correctamente.")
 
 # 9. Escribe una función que tome una lista de nombres de mascotas como parámetro y devuelva una nueva lista excluyendo ciertas mascotas prohibidas en España. La lista de mascotas 
 # a excluir es ["Mapache", "Tigre", "Serpiente Pitón", "Cocodrilo", "Oso"].Usa la función filter()
@@ -53,13 +70,12 @@ def filtrar_mascotas(mascotas):
     return list(filter(lambda m: m not in prohibidas, mascotas))
 
 # 10. Escribe una función que calcule el promedio de una lista. Si la lista está vacía, lanza una excepción personalizada y maneja el error adecuadamente
-class ListaVaciaError(Exception):
-    pass
-
-def promedio(lista):
-    if not lista:
-        raise ListaVaciaError("La lista está vacía")
-    return sum(lista) / len(lista)
+def usar_promedio(lista):
+    try:
+        return promedio(lista)
+    except ListaVaciaError as e:
+        print("Error controlado:", e)
+        return None
 
 # 11. Escribe un programa que pida al usuario que introduzca su edad. Si el usuario ingresa un valor no numérico o un valor fuera del rango esperado 
 # (por ejemplo, menor que 0 o mayor que 120), maneja las excepciones adecuadamente.
@@ -71,6 +87,7 @@ def pedir_edad():
         return edad
     except ValueError as e:
         print("Error:", e)
+        return None
 
 # 12. Genera una función que devuelva la longitud de cada palabra de una frase. Usa la función map()
 def longitud_palabras(frase):
@@ -148,6 +165,8 @@ def primer_duplicado(lista):
 # 29. Crea una función que convierta una variable en una cadena de texto y enmascare todos los caracteres  con el carácter '#', excepto los últimos cuatro.
 def enmascarar(valor):
     s = str(valor)
+    if len(s) <= 4:
+        return s
     return "#" * (len(s) - 4) + s[-4:]
 
 # 30. Crea una función que determine si dos palabras son anagramas, es decir, si están formadas por las mismas letras pero en diferente orden.
@@ -157,10 +176,13 @@ def anagramas(p1, p2):
 # 31. Crea una función que solicite al usuario ingresar una lista de nombres y luego solicite un nombre para buscar en esa lista. Si el nombre está en la lista, se imprime un 
 # mensaje indicando que fue encontrado, de lo contrario, se lanza una excepción.
 def buscar_nombre(lista):
-    nombre = input("Nombre a buscar: ")
-    if nombre not in lista:
-        raise Exception("Nombre no encontrado")
-    print("Nombre encontrado")
+    try:
+        nombre = input("Nombre a buscar: ")
+        if nombre not in lista:
+            raise ValueError("Nombre no encontrado")
+        print("Nombre encontrado")
+    except ValueError as e:
+        print("Error:", e)
 
 # 32. Crea una función que tome un nombre completo y una lista de empleados, busque el nombre completo en la lista y devuelve el puesto del empleado si está en la lista, de lo 
 # contrario, devuelve un mensaje indicando que la persona no trabaja aquí.
@@ -205,29 +227,25 @@ class UsuarioBanco:
         self.cuenta_corriente = cuenta_corriente
 
     def retirar_dinero(self, cantidad):
+        if not self.cuenta_corriente:
+            raise Exception("No tiene cuenta corriente")
+        if cantidad <= 0:
+            raise ValueError("La cantidad debe ser positiva")
         if cantidad > self.saldo:
-            raise Exception("Saldo insuficiente")
+            raise ValueError("Saldo insuficiente")
         self.saldo -= cantidad
 
     def transferir_dinero(self, otro, cantidad):
-        otro.retirar_dinero(cantidad)
-        self.saldo += cantidad
+        self.retirar_dinero(cantidad)
+        otro.agregar_dinero(cantidad)
 
     def agregar_dinero(self, cantidad):
+        if cantidad <= 0:
+            raise ValueError("La cantidad debe ser positiva")
         self.saldo += cantidad
 
 # 37.  Crea una función llamada procesar_texto que procesa un texto según la opción especificada: reemplazar_palabras , procesar_texto .contar_palabras , eliminar_palabra. 
 # Estas opciones son otras funciones que tenemos que definir primero y llamar dentro de la función
-def contar_palabras(texto):
-    palabras = texto.split()
-    return {p: palabras.count(p) for p in set(palabras)}
-
-def reemplazar_palabras(texto, original, nueva):
-    return texto.replace(original, nueva)
-
-def eliminar_palabra(texto, palabra):
-    return texto.replace(palabra, "")
-
 def procesar_texto(texto, opcion, *args):
     if opcion == "contar":
         return contar_palabras(texto)
@@ -235,7 +253,9 @@ def procesar_texto(texto, opcion, *args):
         return reemplazar_palabras(texto, *args)
     elif opcion == "eliminar":
         return eliminar_palabra(texto, *args)
-    
+    else:
+        raise ValueError("Opción no válida")
+
 # 38. Genera un programa que nos diga si es de noche, de día o tarde según la hora proporcionada por el usuario.
 def momento_del_dia(hora):
     if 6 <= hora < 12:
@@ -268,10 +288,17 @@ def area(figura, datos):
 # 41. En este ejercicio, se te pedirá que escribas un programa en Python que utilice condicionales para determinar el monto final de una compra en una tienda en línea, después
 # de aplicar un descuento. 
 def compra_con_descuento():
-    precio = float(input("Precio original: "))
-    cupon = input("¿Tienes cupón? (si/no): ")
-    if cupon.lower() == "si":
-        descuento = float(input("Valor del descuento: "))
-        if descuento > 0:
+    try:
+        precio = float(input("Precio original: "))
+        cupon = input("¿Tienes cupón? (si/no): ")
+
+        if cupon.lower() == "si":
+            descuento = float(input("Valor del descuento: "))
+            if descuento <= 0 or descuento > precio:
+                raise ValueError("Descuento no válido")
             precio -= descuento
-    print("Precio final:", precio)
+
+        print("Precio final:", precio)
+
+    except ValueError as e:
+        print("Error:", e)
